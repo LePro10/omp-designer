@@ -9,7 +9,7 @@
  * Exit 0: clean or warnings only
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 
 const args = process.argv.slice(2);
@@ -30,7 +30,9 @@ function walk(dir) {
   const files = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
-    const stat = statSync(full);
+    // Symlinks point outside the project (SDKs, Nix store, linked packages); their code is not ours.
+    const stat = lstatSync(full);
+    if (stat.isSymbolicLink()) continue;
     if (stat.isDirectory()) {
       if (!SKIP_DIRS.has(entry)) files.push(...walk(full));
     } else if (SOURCE_EXTENSIONS.has(extname(entry))) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -88,6 +88,20 @@ test("unsupported audience range blocks", () => {
     assert.match(result.stdout, /unsupported-count/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("symlinked trees outside the project are not audited", () => {
+  const vendor = fixture({ "LICENSE.html": "<p>Within one year of the date.</p>\n" });
+  const dir = fixture({ "src/App.tsx": "export default () => <p>Hello there</p>;\n" });
+  try {
+    symlinkSync(vendor, join(dir, "sdk"));
+    const result = run(dir);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.doesNotMatch(result.stdout, /LICENSE\.html/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(vendor, { recursive: true, force: true });
   }
 });
 
